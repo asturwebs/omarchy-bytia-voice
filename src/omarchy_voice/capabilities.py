@@ -301,6 +301,7 @@ ESSENTIALS = [
     ("Read text off the screen (OCR)", "omarchy capture text"),
     ("Open a menu",                "omarchy menu [keybindings|clipboard|emoji|file|images|input]"),
     ("Lock the screen",            "omarchy system lock"),
+    ("Night light on/off (luz nocturna)",  "omarchy toggle nightlight   (--status shows state)"),
     ("Change the volume",          "omarchy audio output volume <raise|lower|mute-toggle|+N|-N>"),
     ("Mute the microphone",        "omarchy audio input mute"),
     ("Change the theme",           "omarchy theme set <theme-name>   (omarchy theme list)"),
@@ -379,7 +380,7 @@ HYPR_ESSENTIALS = [
     ("Move this window to workspace N",  'hl.dsp.window.move({ workspace = "4", follow = true })'),
     ("Focus a specific window",          'hl.dsp.focus({ window = "address:0x55..." })'),
     ("Focus left/right/up/down",         'hl.dsp.focus({ direction = "l" })'),
-    ("Close the focused window",         'hl.dsp.window.close()'),
+    ("Close a window (address required)", 'hl.dsp.window.close({ window = "address:0x55..." })'),
     ("Fullscreen the focused window",    'hl.dsp.window.fullscreen({ mode = "fullscreen" })'),
     ("Float / unfloat it",               'hl.dsp.window.float({ action = "toggle" })'),
 ]

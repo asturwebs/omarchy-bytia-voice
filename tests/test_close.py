@@ -39,8 +39,8 @@ class CloseTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("still present", result.output)
 
-    def test_unaddressed_operations_keep_their_existing_semantics(self):
+    def test_unaddressed_close_is_refused(self):
         with mock.patch.object(self.executor, "_dispatch_lua", return_value=Result(True, "ok")), \
              mock.patch.object(self.executor, "_tool_hypr_query") as query:
-            self.assertTrue(self.executor._tool_hypr_dispatch('hl.dsp.window.close({})').ok)
+            self.assertFalse(self.executor._tool_hypr_dispatch('hl.dsp.window.close({})').ok)
         query.assert_not_called()

@@ -45,7 +45,9 @@ PRESETS = {
         "base_url": "http://127.0.0.1:8888/v1",
         # I2: en Unsloth local, "low" conserva las tool_calls; con "none" el
         # modelo responde «Hecho» sin emitir ninguna (medido 2026-11-21).
-        "extra_body": '{ reasoning_effort = "low" }',
+        # temperature 0.2: TwIL pasa de 64/78 a 70/78 órdenes correctas
+        # (medido 2026-12-03 en llama-server, 26 órdenes x 3).
+        "extra_body": '{ reasoning_effort = "low", temperature = 0.2 }',
     },
     "ollama": {
         "planner_model": "mimo-planner:9b-q8",
