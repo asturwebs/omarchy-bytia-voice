@@ -97,6 +97,30 @@ class Cancelled(Exception):
     pass
 
 
+# Top-level links of a merged-/usr system, with the Arch layout as fallback.
+USR_LINKS = (("/bin", "usr/bin"), ("/sbin", "usr/bin"), ("/lib", "usr/lib"), ("/lib64", "usr/lib"))
+
+
+def usr_links():
+    """Mirror the host's merged-/usr links so the dynamic loader resolves.
+
+    Debian and Ubuntu use /lib64 -> usr/lib64 and /sbin -> usr/sbin; the Arch
+    layout there makes every sandboxed exec fail with ENOENT. Only plain links
+    into usr/ are mirrored; anything else keeps the fallback.
+    """
+    links = []
+    for path, fallback in USR_LINKS:
+        try:
+            target = os.readlink(path)
+        except OSError:
+            target = fallback
+        parts = target.split("/")
+        if parts[0] != "usr" or len(parts) < 2 or any(part in ("", ".", "..") for part in parts):
+            target = fallback
+        links += ["--symlink", target, path]
+    return links
+
+
 def sandbox_command(workspace, argv, network=False):
     if not shutil.which("bwrap"):
         raise RuntimeError("bubblewrap is required; refusing unsandboxed execution")
@@ -105,9 +129,7 @@ def sandbox_command(workspace, argv, network=False):
     command = ["bwrap", "--die-with-parent", "--new-session", "--unshare-all"]
     if network:
         command += ["--share-net"]
-    command += ["--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin",
-                "--symlink", "usr/bin", "/sbin", "--symlink", "usr/lib", "/lib",
-                "--symlink", "usr/lib", "/lib64", "--proc", "/proc",
+    command += ["--ro-bind", "/usr", "/usr", *usr_links(), "--proc", "/proc",
                 "--dev", "/dev", "--ro-bind", "/sys", "/sys", "--tmpfs", "/tmp"]
     # GPU computation needs these character devices, never host disks, input
     # devices, terminals, or arbitrary /dev entries. Refuse symlink aliases.

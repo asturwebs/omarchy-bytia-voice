@@ -59,6 +59,36 @@ class SecurityTests(unittest.TestCase):
             self.assertIn('--dev',argv)
             self.assertFalse(any(argv[i:i+3]==['--dev-bind','/dev','/dev'] for i in range(len(argv))))
 
+    def _sandbox_links(self, host_links):
+        def readlink(path):
+            if path in host_links:
+                return host_links[path]
+            raise OSError(path)
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch('omarchy_voice.task_worker.shutil.which',return_value='/usr/bin/bwrap'), \
+                 mock.patch('omarchy_voice.task_worker.os.readlink',side_effect=readlink):
+                argv=sandbox_command(Path(tmp),['true'])
+        return {argv[i+2]:argv[i+1] for i in range(len(argv)-2) if argv[i]=='--symlink'}
+
+    def test_sandbox_keeps_arch_merged_usr_links(self):
+        arch={'/bin':'usr/bin','/sbin':'usr/bin','/lib':'usr/lib','/lib64':'usr/lib'}
+        self.assertEqual(self._sandbox_links(arch),arch)
+
+    def test_sandbox_mirrors_debian_merged_usr_links(self):
+        # Debian/Ubuntu keep the loader under /lib64 -> usr/lib64; an Arch-style
+        # /lib64 -> usr/lib makes every sandboxed exec fail with ENOENT.
+        debian={'/bin':'usr/bin','/sbin':'usr/sbin','/lib':'usr/lib','/lib64':'usr/lib64'}
+        self.assertEqual(self._sandbox_links(debian),debian)
+
+    def test_sandbox_never_links_outside_usr(self):
+        hostile={'/bin':'/home/user/bin','/sbin':'usr/../etc','/lib':'../usr/lib','/lib64':'usr/lib64'}
+        self.assertEqual(self._sandbox_links(hostile),
+                         {'/bin':'usr/bin','/sbin':'usr/bin','/lib':'usr/lib','/lib64':'usr/lib64'})
+
+    def test_sandbox_falls_back_when_host_has_real_directories(self):
+        self.assertEqual(self._sandbox_links({}),
+                         {'/bin':'usr/bin','/sbin':'usr/bin','/lib':'usr/lib','/lib64':'usr/lib'})
+
     def test_credentials_redacted_in_plain_text_and_child_environment(self):
         secret='example-secret-value-12345'
         with mock.patch.dict(os.environ,{'OPENAI_API_KEY':secret,'NORMAL_ENV':'visible'}):
