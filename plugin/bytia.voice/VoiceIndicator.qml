@@ -49,7 +49,10 @@ BarWidget {
 
     FileView {
         id: stateFile
-        path: Quickshell.env("XDG_CACHE_HOME") + "/bytia-voice/state.json"
+        // Misma resolución que bin/bytia-voice (${XDG_CACHE_HOME:-$HOME/.cache}):
+        // la sesión no siempre exporta XDG_CACHE_HOME (uwsm sí; el lanzador
+        // omarchy-hyprland.service no) y sin respaldo la ruta queda en "null/…".
+        path: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/bytia-voice/state.json"
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
